@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: magpi
+      POSTGRES_PASSWORD: raptor
+      POSTGRES_DB: magpi
+    ports:
+      - "5432:5432"
+    volumes:
+      - magpi_pgdata:/var/lib/postgresql/data
+
+volumes:
+  magpi_pgdata:

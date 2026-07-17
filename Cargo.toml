@@ -4,6 +4,7 @@ members = [
     "magpi",
     "magpi-common",
     "magpi-ebpf",
+    "alert-server",
 ]
 default-members = ["magpi", "magpi-common"]
 
@@ -29,6 +30,9 @@ libc = { version = "0.2.159", default-features = false }
 log = { version = "0.4.22", default-features = false }
 tokio = { version = "1.40.0", default-features = false }
 which = { version = "6.0.0", default-features = false }
+tonic = "0.12"
+tonic-build = "0.12"
+prost = "0.13"
 
 [profile.release.package.magpi-ebpf]
 debug = 2

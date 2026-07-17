@@ -1,0 +1,63 @@
+syntax = "proto3";
+package magpi;
+
+service AlertService {
+  rpc StreamAlerts(stream AlertMessage) returns (Ack);
+  rpc CommandChannel(stream AgentSignal) returns (stream Command);
+  rpc ReportCommandResult(CommandResult) returns (Ack);
+}
+
+message Ack {
+  bool success = 1;
+  string message = 2;
+}
+
+message AlertMessage {
+  string agent_id = 1;
+  string rule = 2;
+  string severity = 3;
+  string message = 4;
+  uint32 pid = 5;
+  uint32 ppid = 6;
+  uint32 uid = 7;
+  string comm = 8;
+  string filename = 9;
+  uint64 timestamp_ns = 10;
+}
+
+message AgentSignal {
+  string agent_id = 1;
+  string hostname = 2;
+  enum SignalType {
+    REGISTER = 0;
+    HEARTBEAT = 1;
+  }
+  SignalType signal_type = 3;
+  uint64 timestamp = 4;
+}
+
+message Command {
+  string command_id = 1;
+  enum Type {
+    NONE = 0;
+    KILL_PROCESS = 1;
+  }
+  Type type = 2;
+  ProcessTarget process = 3;
+}
+
+message ProcessTarget {
+  uint32 pid = 1;
+  uint64 start_time_ns = 2;
+}
+
+message CommandResult {
+  string command_id = 1;
+  enum Status {
+    SUCCESS = 0;
+    FAILED = 1;
+  }
+  Status status = 2;
+  string error = 3;
+  uint64 completed_at = 4;
+}

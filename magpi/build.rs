@@ -2,6 +2,7 @@ use anyhow::{Context as _, anyhow};
 use aya_build::Toolchain;
 
 fn main() -> anyhow::Result<()> {
+    // Existing: build and embed the eBPF program.
     let cargo_metadata::Metadata { packages, .. } = cargo_metadata::MetadataCommand::new()
         .no_deps()
         .exec()
@@ -23,5 +24,11 @@ fn main() -> anyhow::Result<()> {
             .as_str(),
         ..Default::default()
     };
-    aya_build::build_ebpf([ebpf_package], Toolchain::default())
+    aya_build::build_ebpf([ebpf_package], Toolchain::default())?;
+
+    // New: compile the alert.proto for gRPC.
+    tonic_build::compile_protos("../proto/alert.proto")
+        .context("tonic_build::compile_protos")?;
+
+    Ok(())
 }
