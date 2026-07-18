@@ -29,7 +29,7 @@ which nc && nc -h
 sudo cp /bin/ls /tmp/ls-root && sudo /tmp/ls-root
 
 # For server Side
-- install docker and docker-compose
+- install docker and docker-compose [ use sudo docker compose up -d ]
 - then pip grpcio grpcio-tools "psycopg[binary]" psycopg-pool
 then generate using [python -m grpc_tools.protoc \
     -Iproto \

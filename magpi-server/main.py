@@ -10,6 +10,7 @@ import alert_pb2
 import alert_pb2_grpc
 import db
 
+# agent_id -> outgoing command queue
 agents: dict[str, "queue.Queue"] = {}
 agents_lock = threading.Lock()
 
