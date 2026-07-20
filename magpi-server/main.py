@@ -15,7 +15,43 @@ agents: dict[str, "queue.Queue"] = {}
 agents_lock = threading.Lock()
 
 POSTGRES_CONNINFO = "postgresql://magpi:raptor@localhost:5432/magpi"
+def send_kill_command(agent_id, pid):
+    with agents_lock:
+        q = agents.get(agent_id)
 
+    if q is None:
+        print(f"[command] agent not connected: {agent_id}")
+        return False
+
+    command = alert_pb2.Command(
+        command_id=str(uuid.uuid4()),
+        type=alert_pb2.Command.KILL_PROCESS,
+        process=alert_pb2.ProcessTarget(
+            pid=pid,
+            start_time_ns=0,
+        ),
+    )
+
+    q.put(command)
+
+    print(f"[command] KILL_PROCESS(pid={pid}) queued for {agent_id}")
+
+    return True
+
+def handle_alert_response(alert):
+    print(
+        f"[response] checking alert: "
+        f"agent={alert.agent_id}, "
+        f"rule={alert.rule}, "
+        f"severity={alert.severity}, "
+        f"pid={alert.pid}"
+    )
+
+    if alert.severity == "HIGH" and alert.pid>0:
+        send_kill_command(
+            alert.agent_id,
+            alert.pid
+        )
 
 class AlertServiceServicer(alert_pb2_grpc.AlertServiceServicer):
     def StreamAlerts(self, request_iterator, context):
@@ -28,6 +64,7 @@ class AlertServiceServicer(alert_pb2_grpc.AlertServiceServicer):
                 f"filename={alert.filename} msg={alert.message}"
             )
             db.insert_alert(alert)
+            handle_alert_response(alert)
         return alert_pb2.Ack(success=True, message=f"received {count} alerts")
 
     def CommandChannel(self, request_iterator, context):
@@ -91,17 +128,14 @@ def input_loop():
             continue
 
         with agents_lock:
-            if not agents:
-                print("no agents connected")
-                continue
-            for agent_id, q in agents.items():
-                command = alert_pb2.Command(
-                    command_id=str(uuid.uuid4()),
-                    type=alert_pb2.Command.KILL_PROCESS,
-                    process=alert_pb2.ProcessTarget(pid=pid, start_time_ns=0),
-                )
-                q.put(command)
-                print(f"sent KILL_PROCESS(pid={pid}) to {agent_id}")
+            agent_ids = list(agents.keys())
+
+        if not agent_ids:
+            print("no agents connected")
+            continue
+
+        for agent_id in agent_ids:
+            send_kill_command(agent_id, pid)
 
 
 def serve():
