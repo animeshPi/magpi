@@ -97,13 +97,10 @@ class AlertServiceServicer(alert_pb2_grpc.AlertServiceServicer):
 
     def ReportCommandResult(self, request, context):
         status = "SUCCESS" if request.status == alert_pb2.CommandResult.SUCCESS else "FAILED"
-        print(f"[command result] id={request.command_id} status={status} error={request.error}")
-        # NOTE: CommandResult has no agent_id field yet, so we can't attribute
-        # this to a specific agent in the DB. Passing "unknown" for now -
-        # see README for the planned proto fix.
-        db.insert_command_result("unknown", request)
+        print(f"[command result] agent={request.agent_id} id={request.command_id} status={status} error={request.error}")
+        db.insert_command_result(request.agent_id, request)
         return alert_pb2.Ack(success=True, message="ack")
-
+ 
 
 def input_loop():
     print("Type a pid to send KILL_PROCESS to it (or 'agents' to list connected agents):")
