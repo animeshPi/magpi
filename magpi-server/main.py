@@ -15,6 +15,7 @@ agents: dict[str, "queue.Queue"] = {}
 agents_lock = threading.Lock()
 
 POSTGRES_CONNINFO = "postgresql://magpi:raptor@localhost:5432/magpi"
+
 def send_kill_command(agent_id, pid):
     with agents_lock:
         q = agents.get(agent_id)
@@ -100,7 +101,6 @@ class AlertServiceServicer(alert_pb2_grpc.AlertServiceServicer):
         print(f"[command result] agent={request.agent_id} id={request.command_id} status={status} error={request.error}")
         db.insert_command_result(request.agent_id, request)
         return alert_pb2.Ack(success=True, message="ack")
- 
 
 def input_loop():
     print("Type a pid to send KILL_PROCESS to it (or 'agents' to list connected agents):")

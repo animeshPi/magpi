@@ -162,7 +162,7 @@ async fn main() -> anyhow::Result<()> {
                     Ok(response) => {
                         let mut inbound = response.into_inner();
                         while let Ok(Some(command)) = inbound.message().await {
-                            handle_command(&mut client, command).await;
+                            handle_command(&mut client, command, &agent_id).await;
                         }
                     }
                     Err(e) => eprintln!("command_channel error: {e}"),
@@ -211,7 +211,6 @@ async fn main() -> anyhow::Result<()> {
     ctrl_c.await?;
     drop(tx);
 
-    // We deliberately don't join writer_handle - see README note on shutdown behavior.
     let _ = writer_handle;
 
     println!("Exiting...");
@@ -222,6 +221,7 @@ async fn main() -> anyhow::Result<()> {
 async fn handle_command(
     client: &mut AlertServiceClient<tonic::transport::Channel>,
     command: Command,
+    agent_id: &str,
 ) {
     let result = match CommandType::try_from(command.r#type).unwrap_or(CommandType::None) {
         CommandType::KillProcess => {
@@ -229,12 +229,14 @@ async fn handle_command(
                 match kill_process(target.pid) {
                     Ok(_) => CommandResult {
                         command_id: command.command_id.clone(),
+                        agent_id: agent_id.to_string(),
                         status: ResultStatus::Success as i32,
                         error: String::new(),
                         completed_at: now_unix(),
                     },
                     Err(e) => CommandResult {
                         command_id: command.command_id.clone(),
+                        agent_id: agent_id.to_string(),
                         status: ResultStatus::Failed as i32,
                         error: e.to_string(),
                         completed_at: now_unix(),
@@ -243,6 +245,7 @@ async fn handle_command(
             } else {
                 CommandResult {
                     command_id: command.command_id.clone(),
+                    agent_id: agent_id.to_string(),
                     status: ResultStatus::Failed as i32,
                     error: "no process target specified".to_string(),
                     completed_at: now_unix(),
@@ -251,6 +254,7 @@ async fn handle_command(
         }
         _ => CommandResult {
             command_id: command.command_id.clone(),
+            agent_id: agent_id.to_string(),
             status: ResultStatus::Failed as i32,
             error: "unsupported command type".to_string(),
             completed_at: now_unix(),

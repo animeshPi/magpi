@@ -53,11 +53,12 @@ message ProcessTarget {
 
 message CommandResult {
   string command_id = 1;
+  string agent_id = 2;
   enum Status {
     SUCCESS = 0;
     FAILED = 1;
   }
-  Status status = 2;
-  string error = 3;
-  uint64 completed_at = 4;
+  Status status = 3;
+  string error = 4;
+  uint64 completed_at = 5;
 }
